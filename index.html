@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>English World 3D — Prototype</title>
+<style>
+:root{--ink:#17304d;--muted:#63758b;--panel:#ffffffeb;--blue:#3979e8;--green:#28a879;--gold:#f4b83f}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;color:var(--ink);background:#dff3ff}
+#game{position:fixed;inset:0;overflow:hidden}canvas{display:block}
+.hud{position:fixed;z-index:2;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+.brand,.stats,.panel,.bottom{background:var(--panel);backdrop-filter:blur(12px);border:1px solid #ffffffb8;box-shadow:0 10px 30px #24496c20;border-radius:18px}
+.brand{padding:11px 15px;font-weight:900;font-size:clamp(14px,2vw,20px)}.brand small{display:block;font-size:11px;color:var(--muted);font-weight:600}
+.stats{padding:10px 14px;font-weight:800;display:flex;gap:14px;align-items:center;font-size:13px}.lang-btn{border:0;border-radius:9px;padding:7px 10px;background:#17304d;color:white;font-weight:900;cursor:pointer}
+.panel{position:fixed;z-index:3;left:16px;top:88px;width:min(310px,calc(100vw - 32px));padding:16px}
+h2{margin:0 0 5px;font-size:20px}.muted{color:var(--muted);font-size:13px;line-height:1.45}
+.world-list{display:grid;gap:8px;margin-top:13px}
+.world{border:1px solid #dce8f5;background:#fff;border-radius:12px;padding:10px;text-align:left;cursor:pointer;color:var(--ink);font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.world span{font-size:12px;color:var(--muted);font-weight:600}.world.active{border:2px solid var(--blue);background:#eef5ff}
+.bottom{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:16px;padding:12px 16px;width:min(520px,calc(100vw - 28px));display:flex;align-items:center;gap:12px}
+#mission{flex:1;font-size:13px;line-height:1.4}.btn{border:0;border-radius:12px;background:var(--blue);color:white;padding:11px 15px;font-weight:800;cursor:pointer}
+.btn.secondary{background:#eaf1fb;color:var(--ink)}.modal{position:fixed;z-index:5;inset:0;background:#10243c88;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.show{display:flex}.dialog{background:white;border-radius:20px;padding:20px;width:min(440px,100%);box-shadow:0 20px 60px #0003}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd9e8;border-radius:10px;margin:6px 0 12px;font:inherit}
+.answer{display:block;width:100%;text-align:left;margin:7px 0;padding:12px;border:1px solid #dce6f1;background:#f8fbff;border-radius:11px;cursor:pointer;font-weight:700}
+.answer:hover{border-color:var(--blue)}.feedback{font-weight:800;min-height:24px;margin-top:8px}
+.reading-panel{display:none;margin-top:12px}.reading-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
+.reading-level{border:1px solid #d5e2ef;background:#f4f8fd;border-radius:10px;padding:10px 5px;font-weight:800;cursor:pointer;color:var(--ink);font-size:12px}
+.reading-level.active{border:2px solid var(--blue);background:#eaf2ff}.reading-passage-label{display:block;font-size:12px;font-weight:800;margin:8px 0 4px}.reading-passage-select{width:100%;padding:9px;border:1px solid #cbd9e8;border-radius:9px;background:#fff;color:var(--ink);font:inherit;margin-bottom:8px}.reading-explanation{margin-top:8px;padding:9px 11px;border-radius:9px;background:#eef7f2;border-left:4px solid #28a879;font-size:13px;line-height:1.45}.reading-passage{background:#f5f9ff;border:1px solid #dce8f5;border-radius:12px;padding:12px;max-height:34vh;overflow:auto;line-height:1.55;font-size:14px;white-space:pre-line}
+.reading-passage h3{margin:0 0 7px;font-size:16px}.reading-progress{font-size:12px;color:var(--muted);font-weight:800;margin:10px 0 5px}
+.reading-question{font-weight:800;line-height:1.45;margin:8px 0}.reading-actions{display:flex;gap:8px;margin-top:10px}.reading-actions .btn{flex:1}
+@media(max-width:520px){.dialog{padding:15px;max-height:92vh;overflow:auto}.reading-levels{gap:5px}.reading-level{padding:9px 3px;font-size:11px}.reading-passage{max-height:29vh}}
+
+.teacher{position:fixed;z-index:3;right:16px;top:88px}
+.controls{position:fixed;z-index:4;right:18px;top:50%;bottom:auto;transform:translateY(-50%);display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px;gap:6px;user-select:none;touch-action:none}
+.controls button{border:1px solid #ffffffb8;border-radius:13px;background:#17304ddd;color:#fff;font-size:20px;font-weight:900;box-shadow:0 6px 18px #17304d33;touch-action:none}
+.controls .up{grid-column:2}.controls .left{grid-column:1;grid-row:2}.controls .down{grid-column:2;grid-row:2}.controls .right{grid-column:3;grid-row:2}
+.hint{position:fixed;z-index:3;left:50%;transform:translateX(-50%);top:75px;background:#17304dcc;color:white;border-radius:10px;padding:7px 12px;font-size:12px;pointer-events:none;white-space:nowrap}.teacher button{border:0;border-radius:12px;padding:10px 13px;background:#17304d;color:white;font-weight:800;cursor:pointer}
+@media(max-width:650px){.controls{right:12px;top:50%;bottom:auto;transform:translateY(-50%) scale(.82);transform-origin:center right}.hint{top:60px;font-size:11px}.panel{top:auto;bottom:92px;width:calc(100vw - 32px);padding:12px}.world-list{grid-template-columns:repeat(3,1fr)}.world{display:block;padding:8px;font-size:12px}.world span{display:none}.bottom{bottom:12px}.stats{gap:8px;font-size:11px}.teacher{top:70px}.hud{top:10px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div class="hud">
+  <div class="brand">🇺🇿 ENGLISH WORLD 3D <small id="tagline">O‘rgan • O‘yna • Rivojlan</small></div>
+  <div class="stats"><button id="langBtn" class="lang-btn" type="button">EN</button><span>⭐ <b id="xp">0</b> XP</span><span>🪙 <b id="coins">0</b></span><span>🏅 <b id="level">1</b> <span id="levelWord">-daraja</span></span></div>
+</div>
+<section class="panel">
+  <h2 id="worldTitle">O‘zbekiston bo‘ylab sarguzasht!</h2>
+  <div class="muted" id="worldDesc">Samarkand, Bukhara, Khiva and Andijan-inspired learning worlds. O‘rganing va kashf eting!</div>
+  <div class="world-list" id="worldList"></div>
+</section>
+<div class="hint" id="moveHint">WASD / Arrow keys • Move around · E = enter portal</div>
+<div class="controls" aria-label="Movement controls"><button class="up" data-move="forward">▲</button><button class="left" data-move="left">◀</button><button class="down" data-move="back">▼</button><button class="right" data-move="right">▶</button></div>
+<div class="teacher"><button id="teacherBtn">👩‍🏫 <span id="teacherLabel">O‘qituvchi paneli</span></button></div>
+<div class="bottom"><div id="mission"><b>Vazifa:</b> Biror olamni tanlang va mashqni boshlang.</div><button class="btn" id="startBtn">Boshlash ▶</button></div>
+
+<div class="modal" id="quizModal"><div class="dialog">
+  <h2 id="quizTitle">Mini topshiriq</h2>
+  <div id="readingPanel" class="reading-panel">
+    <p class="muted" id="readingIntro"></p>
+    <div class="reading-levels" id="readingLevels"></div><label for="readingPassageSelect" class="reading-passage-label">Choose a passage</label><select id="readingPassageSelect" class="reading-passage-select" aria-label="Choose a reading passage"></select>
+    <div class="reading-progress" id="readingProgress"></div>
+    <div class="reading-passage" id="readingPassage"></div>
+    <div class="reading-question" id="readingQuestion"></div>
+    <div id="readingAnswers"></div>
+    <div class="reading-actions"><button class="btn" id="readingNext" type="button" disabled>Next</button></div>
+  </div>
+  <p class="muted" id="question"></p><div id="answers"></div>
+  <div class="feedback" id="feedback"></div><button class="btn secondary" id="closeQuiz">Yopish</button>
+</div></div>
+<div class="modal" id="teacherModal"><div class="dialog">
+  <h2 id="teacherHeading">👩‍🏫 O‘qituvchi paneli</h2><p class="muted" id="teacherInfo">Bu prototipda natijalar shu brauzerda saqlanadi. Haqiqiy sinf uchun keyin Telegram login va server bazasi ulanadi.</p>
+  <p><b>Jami XP:</b> <span id="teacherXp">0</span> · <b>To‘plangan tangalar:</b> <span id="teacherCoins">0</span></p>
+  <label id="studentNameLabel">O‘quvchi ismi</label><input id="studentName" placeholder="Masalan, Ali">
+  <label id="groupNameLabel">Guruh</label><input id="groupName" placeholder="Masalan, Beginner A">
+  <button class="btn" id="saveStudent">Saqlash</button>
+  <p class="muted" id="studentSaved"></p>
+  <button class="btn secondary" id="closeTeacher">Yopish</button>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const worlds=[
+ {id:'reading',icon:'📖',name:'Reading World',uz:'O‘qish olami',desc:'Hikoyalarni o‘qing va matnni tushunish savollariga javob bering.',q:'“The cat is under the table.” Mushuk qayerda?',a:['Stol ustida','Stol ostida','Eshik yonida'],correct:1},
+ {id:'listening',icon:'🎧',name:'Listening World',uz:'Tinglash olami',desc:'Inglizcha gaplarni tinglang va eshitganingizni toping.',q:'Audio o‘rniga hozircha o‘qib bajaring: “Good morning!” Qaysi tarjima to‘g‘ri?',a:['Xayrli tong!','Xayrli tun!','Ko‘rishguncha!'],correct:0},
+ {id:'writing',icon:'✍️',name:'Writing World',uz:'Yozish olami',desc:'So‘zlarni tartiblang va to‘g‘ri gaplar tuzing.',q:'To‘g‘ri gapni tanlang:',a:['I am a student.','Am I student a.','Student a I am.'],correct:0},
+ {id:'speaking',icon:'🎤',name:'Speaking World',uz:'Gapirish olami',desc:'Savollarga ovoz chiqarib javob bering. Keyingi versiyada mikrofon qo‘shiladi.',q:'“What is your name?” savoliga mos javob qaysi?',a:['I am twelve.','My name is Ali.','I live in a house.'],correct:1},
+ {id:'vocab',icon:'📚',name:'Vocabulary World',uz:'Lug‘at olami',desc:'Yangi so‘zlarni o‘rganing va ma’nolarini toping.',q:'“Apple” so‘zining o‘zbekcha ma’nosi nima?',a:['Uzum','Olma','Nok'],correct:1},
+ {id:'grammar',icon:'🧩',name:'Grammar World',uz:'Grammatika olami',desc:'Grammatika jumboqlarini yechib, bilimlaringizni mustahkamlang.',q:'Bo‘sh joyni to‘ldiring: She ___ happy.',a:['am','are','is'],correct:2}
+];
+let selected=0,xp=0,coins=0,answered=false,lang='uz',nearbyPortal=-1;
+
+const readingContent={
+ a1:{
+  title:{en:'A Day in Samarkand',uz:'Samarqanddagi bir kun'},
+  passage:{
+   en:'My name is Aziz. I live in Samarkand with my family. On Saturday, I get up at seven o’clock. I eat bread and eggs for breakfast. Then my sister and I walk to Registan Square. We see the beautiful blue buildings and take photos. At noon, we have lunch with our grandmother. In the afternoon, I read a book at home. I like Samarkand because it is an old and beautiful city.',
+   uz:'Mening ismim Aziz. Men oilam bilan Samarqandda yashayman. Shanba kuni soat yettida turaman. Nonushtada non va tuxum yeyman. Keyin singlim bilan Registon maydoniga piyoda boramiz. Chiroyli ko‘k binolarni ko‘ramiz va suratga tushamiz. Tushda buvim bilan ovqatlanamiz. Tushdan keyin uyda kitob o‘qiyman. Samarqand qadimiy va chiroyli shahar bo‘lgani uchun menga yoqadi.'
+  },
+  questions:[
+   {en:'Where does Aziz live?',uz:'Aziz qayerda yashaydi?',a:['In Bukhara','In Samarkand','In Tashkent'],u:['Buxoroda','Samarqandda','Toshkentda'],c:1},
+   {en:'What time does Aziz get up on Saturday?',uz:'Aziz shanba kuni soat nechada turadi?',a:['At six','At seven','At eight'],u:['Soat oltida','Soat yettida','Soat sakkizda'],c:1},
+   {en:'Who walks to Registan Square with Aziz?',uz:'Aziz Registon maydoniga kim bilan boradi?',a:['His sister','His father','His friend'],u:['Singlisi bilan','Otasi bilan','Do‘sti bilan'],c:0},
+   {en:'What do they do at Registan Square?',uz:'Ular Registon maydonida nima qilishadi?',a:['Play football','Buy books','See the buildings and take photos'],u:['Futbol o‘ynashadi','Kitob sotib olishadi','Binolarni ko‘rib, suratga tushishadi'],c:2},
+   {en:'Why does Aziz like Samarkand?',uz:'Azizga Samarqand nima uchun yoqadi?',a:['It is quiet','It is old and beautiful','It is near the sea'],u:['U tinch shahar','U qadimiy va chiroyli','U dengiz yaqinida'],c:1}
+  ]
+ },
+ a2:{
+  title:{en:'The Green Market',uz:'Yashil bozor'},
+  passage:{
+   en:'Every Sunday, Malika visits the Green Market with her mother. The market is busy, but it is clean and colourful. Farmers bring fresh apples, grapes, carrots and tomatoes from nearby villages. Malika’s mother talks to a farmer and chooses ripe tomatoes for a salad. Malika carries a small basket and buys a bunch of grapes with her own pocket money. Before they go home, they stop at a bakery to buy warm bread. Malika enjoys the market because she learns where food comes from and meets friendly people.',
+   uz:'Har yakshanba Malika onasi bilan Yashil bozorga boradi. Bozor gavjum, lekin toza va rang-barang. Dehqonlar yaqin qishloqlardan yangi olma, uzum, sabzi va pomidor olib kelishadi. Malikaning onasi dehqon bilan gaplashib, salat uchun pishgan pomidorlarni tanlaydi. Malika kichik savat ko‘tarib yuradi va o‘z cho‘ntak puliga bir shingil uzum sotib oladi. Uyga ketishdan oldin ular novvoyxonaga kirib, issiq non olishadi. Malika bozorni yoqtiradi, chunki u oziq-ovqat qayerdan kelishini o‘rganadi va samimiy odamlar bilan uchrashadi.'
+  },
+  questions:[
+   {en:'When does Malika visit the Green Market?',uz:'Malika Yashil bozorga qachon boradi?',a:['Every Sunday','Every Friday','Every morning'],u:['Har yakshanba','Har juma','Har tong'],c:0},
+   {en:'Where do the farmers bring the food from?',uz:'Dehqonlar mahsulotlarni qayerdan olib kelishadi?',a:['A large factory','Nearby villages','Another country'],u:['Katta zavoddan','Yaqin qishloqlardan','Boshqa davlatdan'],c:1},
+   {en:'What does Malika’s mother choose for a salad?',uz:'Malikaning onasi salat uchun nimani tanlaydi?',a:['Ripe tomatoes','Green apples','Fresh carrots'],u:['Pishgan pomidorlarni','Yashil olmalarni','Yangi sabzilarni'],c:0},
+   {en:'How does Malika pay for her grapes?',uz:'Malika uzum uchun qanday pul to‘laydi?',a:['With a bank card','With her pocket money','Her mother pays'],u:['Bank kartasi bilan','Cho‘ntak puli bilan','Onasi to‘laydi'],c:1},
+   {en:'Why does Malika enjoy the market?',uz:'Malika bozorni nima uchun yoqtiradi?',a:['It has video games','She can learn about food and meet people','It is always empty'],u:['U yerda video o‘yinlar bor','U oziq-ovqat haqida o‘rganib, odamlar bilan uchrashadi','U doim bo‘sh bo‘ladi'],c:1}
+  ]
+ },
+ b1:{
+  title:{en:'A Library That Changed a Neighbourhood',uz:'Mahallani o‘zgartirgan kutubxona'},
+  passage:{
+   en:'For many years, the old building on Navoi Street stood empty. Some neighbours thought it should become a car park, while others hoped it could serve the community. A local teacher, Dilshod, suggested turning it into a public library and learning centre. Volunteers cleaned the rooms, repaired the windows and collected books from families and schools. The library opened six months later. It soon offered more than shelves of books: children joined reading clubs, adults attended computer lessons, and older residents met for conversation groups. The project also brought neighbours together. People who had rarely spoken began sharing skills and organising events. The building did not solve every problem in the area, but it created a welcoming place where people could learn, help one another and feel connected.',
+   uz:'Ko‘p yillar davomida Navoiy ko‘chasidagi eski bino bo‘sh turdi. Ayrim qo‘shnilar uni avtoturargohga aylantirish kerak deb o‘ylashdi, boshqalar esa u mahallaga xizmat qilishiga umid qilishdi. Mahalliy o‘qituvchi Dilshod uni jamoat kutubxonasi va o‘quv markaziga aylantirishni taklif qildi. Ko‘ngillilar xonalarni tozalashdi, derazalarni ta’mirlashdi va oilalar hamda maktablardan kitoblar yig‘ishdi. Olti oy o‘tib kutubxona ochildi. Tez orada u faqat kitob javonlaridan iborat bo‘lib qolmadi: bolalar kitobxonlik klublariga qo‘shildi, kattalar kompyuter darslarida qatnashdi, yoshi ulug‘ aholi esa suhbat guruhlarida uchrashdi. Loyiha qo‘shnilarni ham birlashtirdi. Avvallari kam gaplashgan odamlar o‘z mahoratlarini bo‘lishib, tadbirlar tashkil qila boshlashdi. Bino hududdagi barcha muammolarni hal qilmadi, ammo odamlar o‘rganishi, bir-biriga yordam berishi va o‘zini jamoaning bir qismi deb his qilishi mumkin bo‘lgan samimiy joy yaratdi.'
+  },
+  questions:[
+   {en:'What was the old building used for before the project?',uz:'Loyiha boshlanishidan oldin eski bino qanday holatda edi?',a:['It was a school','It stood empty','It was a busy shop'],u:['U maktab edi','U bo‘sh turgan edi','U gavjum do‘kon edi'],c:1},
+   {en:'Who suggested creating a library and learning centre?',uz:'Kutubxona va o‘quv markazini tashkil etishni kim taklif qildi?',a:['A local teacher named Dilshod','A group of shop owners','The town mayor'],u:['Dilshod ismli mahalliy o‘qituvchi','Do‘kon egalari guruhi','Shahar hokimi'],c:0},
+   {en:'How long passed before the library opened?',uz:'Kutubxona ochilguncha qancha vaqt o‘tdi?',a:['Two weeks','One year','Six months'],u:['Ikki hafta','Bir yil','Olti oy'],c:2},
+   {en:'Which activity was offered to adults?',uz:'Kattalar uchun qaysi mashg‘ulot tashkil etildi?',a:['Computer lessons','Cooking competitions','Driving lessons'],u:['Kompyuter darslari','Pazandachilik musobaqalari','Haydovchilik darslari'],c:0},
+   {en:'What was one important effect of the project?',uz:'Loyihaning muhim natijalaridan biri nima bo‘ldi?',a:['Every local problem disappeared','Neighbours began sharing skills and organising events','The building became a car park'],u:['Mahalladagi barcha muammolar yo‘qoldi','Qo‘shnilar mahoratlarini bo‘lishib, tadbirlar tashkil qila boshlashdi','Bino avtoturargohga aylandi'],c:1}
+  ]
+ }
+};
+
+// Additional English reading library: nine new passages for each CEFR level.
+const readingExtra = {"a1": [["A Morning at the Park", "On Sunday morning, Sara goes to the park with her brother, Tom. They arrive at nine o’clock. Sara rides her bicycle while Tom plays with a red ball. After that, they sit under a tree and eat bananas. Before going home, they put their rubbish in a bin. Sara likes the park because it is green and peaceful.", [["Who goes to the park with Sara?", "Her brother Tom"], ["When do they arrive?", "At nine o’clock"], ["What does Sara ride?", "A bicycle"], ["What does Tom play with?", "A red ball"], ["Where do they put their rubbish?", "In a bin"]]], ["My New School Bag", "Nodira has a new school bag. It is purple and has two large pockets. She keeps her books in the big pocket and her pencils in the small one. Her mother gives her the bag before the first day of school. Nodira carries it carefully because she wants it to stay clean.", [["What colour is Nodira’s bag?", "Purple"], ["How many large pockets does it have?", "Two"], ["Where does she keep her books?", "In the big pocket"], ["Who gives her the bag?", "Her mother"], ["Why does Nodira carry it carefully?", "She wants it to stay clean"]]], ["A Visit to the Zoo", "Bek and his cousin visit the city zoo on Saturday. First, they watch two tall giraffes eating leaves. Then they see a family of monkeys jumping between branches. Bek’s favourite animal is the elephant because it is calm and strong. They buy a postcard before leaving the zoo.", [["Who visits the zoo with Bek?", "His cousin"], ["When do they visit?", "On Saturday"], ["What do the giraffes eat?", "Leaves"], ["Which animal is Bek’s favourite?", "The elephant"], ["What do they buy before leaving?", "A postcard"]]], ["The Helpful Neighbour", "Every afternoon, Mr Karim waters the flowers outside his home. One day, he sees his neighbour, Laylo, carrying a heavy box. He offers to help her take it inside. Laylo thanks him and gives him three fresh apples from her garden. They talk for a few minutes and become better friends.", [["When does Mr Karim water the flowers?", "Every afternoon"], ["What is Laylo carrying?", "A heavy box"], ["What does Mr Karim offer to do?", "Help take the box inside"], ["What does Laylo give him?", "Three fresh apples"], ["How do they become better friends?", "They talk for a few minutes"]]], ["Lunch at School", "At school, children eat lunch in a bright dining room. On Monday, Amir chooses rice, chicken and a cucumber salad. He drinks water because it is healthy. His friend Mina brings an orange from home and shares it with him. After lunch, they put their trays away and return to class.", [["Where do the children eat lunch?", "In a bright dining room"], ["What day is it?", "Monday"], ["What does Amir choose to eat?", "Rice, chicken and cucumber salad"], ["What does Amir drink?", "Water"], ["What fruit does Mina share?", "An orange"]]], ["The Lost Kitten", "On her way home, Madina hears a small sound near a garden gate. She finds a grey kitten sitting beside a flowerpot. The kitten has a blue collar with a phone number on it. Madina calls the number, and the owner comes to collect the kitten. The owner thanks Madina for being kind.", [["Where does Madina hear a sound?", "Near a garden gate"], ["What colour is the kitten?", "Grey"], ["Where is the kitten sitting?", "Beside a flowerpot"], ["What is on its collar?", "A phone number"], ["Who comes to collect the kitten?", "The owner"]]], ["A Windy Day", "It is very windy on Tuesday, so Yusuf does not ride his bicycle. He helps his father tidy the garden instead. They collect dry leaves and put them into a large bag. Later, Yusuf makes a paper kite indoors. He plans to fly it when the weather becomes calm.", [["What is the weather like?", "Very windy"], ["Why does Yusuf not ride his bicycle?", "Because it is windy"], ["Who helps Yusuf tidy the garden?", "His father"], ["What do they collect?", "Dry leaves"], ["When does Yusuf plan to fly his kite?", "When the weather becomes calm"]]], ["At the Bookshop", "Zarina visits a bookshop after school. She is looking for a story about space. The shop assistant shows her a book about planets and stars. Zarina reads the first page and decides to buy it. At home, she puts the book on her desk and starts reading.", [["When does Zarina visit the bookshop?", "After school"], ["What kind of story is she looking for?", "A story about space"], ["Who helps her find a book?", "The shop assistant"], ["What is the book about?", "Planets and stars"], ["Where does she put the book at home?", "On her desk"]]], ["The School Garden", "Class 4B has a small garden behind the school. The pupils plant tomato seeds in April. Their teacher shows them how to water the soil gently. After several weeks, green leaves appear. The children take turns caring for the plants and are excited to see the tomatoes grow.", [["Where is the garden?", "Behind the school"], ["Which class has the garden?", "Class 4B"], ["What do the pupils plant?", "Tomato seeds"], ["When do they plant the seeds?", "In April"], ["Who shows them how to water the soil?", "Their teacher"]]]], "a2": [["The Train to Bukhara", "On Friday morning, Kamila and her uncle travel to Bukhara by train. They arrive at the station early because they want to find their seats without rushing. During the journey, Kamila reads a magazine and watches fields pass the window. Her uncle buys tea from the train café. They plan to visit the old town after checking into their hotel.", [["When do they travel?", "On Friday morning"], ["Who travels with Kamila?", "Her uncle"], ["Why do they arrive early?", "To find their seats without rushing"], ["What does Kamila read?", "A magazine"], ["What do they plan to visit?", "The old town"]]], ["A Class Science Project", "Students in Farida’s class are preparing a project about clean water. They work in groups of four and collect information from books and reliable websites. Farida’s group makes a poster showing ways to save water at home. Their teacher asks each group to explain its ideas. The class presents the projects on Thursday.", [["What is the project about?", "Clean water"], ["How many students are in each group?", "Four"], ["Where do they collect information?", "Books and reliable websites"], ["What does Farida’s group make?", "A poster"], ["When does the class present the projects?", "On Thursday"]]], ["The Bicycle Repair Shop", "Jasur’s bicycle makes a strange noise, so he takes it to a repair shop near his house. The mechanic checks the chain and notices that it is too loose. He tightens it and puts air in the front tyre. Jasur waits for twenty minutes and then tests the bicycle outside. It works smoothly again.", [["Why does Jasur visit the repair shop?", "His bicycle makes a strange noise"], ["Where is the shop?", "Near his house"], ["What does the mechanic check?", "The chain"], ["What else does the mechanic do?", "Puts air in the front tyre"], ["How long does Jasur wait?", "Twenty minutes"]]], ["A Day Without Plastic", "The eco-club at school organises a day without single-use plastic. Students bring reusable bottles and lunch boxes. The club places labelled paper bins around the building for recycling. At the end of the day, the pupils discuss which changes were easy and which were difficult. They decide to continue using reusable bottles every day.", [["Who organises the event?", "The school eco-club"], ["What do students bring?", "Reusable bottles and lunch boxes"], ["What kind of bins are placed around the building?", "Labelled paper bins"], ["What do pupils discuss at the end?", "Which changes were easy or difficult"], ["What habit do they decide to continue?", "Using reusable bottles every day"]]], ["The Museum Guide", "A group of visitors joins a guided tour at a history museum. Their guide, Mr Anvar, explains how people lived in the region many years ago. He shows them traditional tools, pottery and clothing. Visitors are allowed to take notes, but they must not touch the objects. The tour ends with questions in the main hall.", [["Where does the tour take place?", "At a history museum"], ["Who is the guide?", "Mr Anvar"], ["What does he explain?", "How people lived in the region long ago"], ["Name one item he shows.", "Traditional pottery"], ["Where does the tour end?", "In the main hall"]]], ["Preparing for a School Concert", "The music club is preparing a concert for families. Dilnoza practises the doira three times a week after lessons. Her friend Aziz is responsible for the programme and writes the order of performances. They decorate the hall on Wednesday afternoon. The concert begins at six o’clock on Friday.", [["Who is preparing the concert?", "The music club"], ["How often does Dilnoza practise?", "Three times a week"], ["Which instrument does she play?", "The doira"], ["Who writes the programme?", "Aziz"], ["When does the concert begin?", "At six o’clock on Friday"]]], ["A Helpful Weather App", "Before cycling to school, Otabek checks a weather app on his phone. It predicts light rain in the afternoon, so he packs a small raincoat. The morning is sunny, and the journey is comfortable. After lunch, dark clouds appear and rain begins. Otabek is glad he checked the forecast.", [["When does Otabek check the app?", "Before cycling to school"], ["What does the app predict?", "Light rain in the afternoon"], ["What does he pack?", "A small raincoat"], ["What happens after lunch?", "Dark clouds appear and rain begins"], ["Why is Otabek glad?", "He checked the forecast"]]], ["The Community Football Match", "Two neighbourhood teams arrange a friendly football match in the local sports ground. The game is scheduled for Saturday afternoon. Volunteers prepare drinking water and mark the field before the players arrive. The match finishes in a draw, and both teams thank the referee. Afterwards, everyone helps collect rubbish from the ground.", [["What kind of match is it?", "A friendly football match"], ["Where is it held?", "At the local sports ground"], ["When is it scheduled?", "Saturday afternoon"], ["What do volunteers prepare?", "Drinking water"], ["What do people do afterwards?", "Collect rubbish from the ground"]]], ["Learning to Cook Plov", "Sardor wants to learn how to cook plov, so he helps his grandmother in the kitchen. She explains why the carrots should be cut into thin strips. Sardor washes the rice while his grandmother prepares the other ingredients. They cook together and invite the family to lunch. Sardor writes the recipe in his notebook.", [["Who teaches Sardor to cook?", "His grandmother"], ["What dish does he learn to make?", "Plov"], ["How should the carrots be cut?", "Into thin strips"], ["What does Sardor wash?", "The rice"], ["Where does he write the recipe?", "In his notebook"]]]], "b1": [["A Rooftop Garden for the City", "Residents of an apartment building in Tashkent noticed that their shared rooftop was rarely used. A small committee proposed turning part of it into a garden. After checking the building rules and water supply, volunteers installed containers for herbs and vegetables. Neighbours now share the work and the harvest. The garden has not transformed the whole district, but it has created a useful meeting place and encouraged people to discuss greener city spaces.", [["Why was the rooftop suitable for a new project?", "It was rarely used"], ["Who proposed the garden?", "A small committee"], ["What did volunteers install?", "Containers for herbs and vegetables"], ["What do neighbours share?", "The work and the harvest"], ["What has the garden encouraged people to discuss?", "Greener city spaces"]]], ["The Student Newspaper", "When the school newspaper lost several regular writers, editor Malika invited students from different classes to contribute. She organised a short workshop on interviewing and checking facts. The new team published articles about school clubs, local history and sports. Although deadlines were sometimes difficult, the writers learned to plan ahead and edit one another’s work. The newspaper became more varied and attracted new readers.", [["Why did Malika invite more students?", "The newspaper had lost regular writers"], ["What workshop did she organise?", "A workshop on interviewing and checking facts"], ["What topics did the team write about?", "School clubs, local history and sports"], ["What challenge did the writers face?", "Meeting deadlines"], ["What happened to the newspaper?", "It became more varied and attracted new readers"]]], ["Restoring a Historic Courtyard", "A historic courtyard in Khiva had become difficult for visitors to access because its paths were damaged. Local specialists studied old photographs before planning repairs. They chose materials that matched the original design and added signs explaining the courtyard’s history. The work took several months, but the restored space now welcomes visitors while keeping important architectural details.", [["Why was the courtyard difficult to visit?", "Its paths were damaged"], ["What did specialists study?", "Old photographs"], ["How did they choose repair materials?", "They matched the original design"], ["What did they add for visitors?", "Signs explaining the courtyard’s history"], ["What does the restored space preserve?", "Important architectural details"]]], ["A Bus Route That Changed", "For years, residents of a growing neighbourhood had limited public transport options. After collecting comments from passengers, the city transport team reviewed travel patterns and introduced a new bus route. It connected the neighbourhood with a hospital, a market and a university. The route did not remove every transport problem, but many residents said that everyday journeys became more convenient.", [["What problem did residents have?", "Limited public transport options"], ["What did the transport team collect?", "Comments from passengers"], ["What did the team introduce?", "A new bus route"], ["Which places did the route connect?", "A hospital, a market and a university"], ["What improvement did residents report?", "Everyday journeys became more convenient"]]], ["The Debate Club", "A school debate club decided to make its meetings more welcoming to beginners. Experienced members prepared short guides explaining how to build an argument and respond respectfully. At first, new students were nervous about speaking. The club then introduced pair activities before full group debates. Attendance increased, and members became more confident at presenting different viewpoints.", [["Who prepared the short guides?", "Experienced members"], ["What did the guides explain?", "How to build an argument and respond respectfully"], ["How did new students feel at first?", "Nervous about speaking"], ["What activity came before full group debates?", "Pair activities"], ["What changed after the new approach?", "Attendance increased and confidence improved"]]], ["Protecting a Local River", "A youth group became concerned about litter along a river near their town. Instead of organising a single clean-up, they contacted local officials and schools to plan regular activities. Volunteers recorded the types of rubbish they found and shared the results with the community. Their report helped start a discussion about more bins and better public information. The group learned that lasting change requires cooperation.", [["What concerned the youth group?", "Litter along a local river"], ["Who did they contact?", "Local officials and schools"], ["What did volunteers record?", "The types of rubbish they found"], ["What did their report encourage?", "Discussion about more bins and better public information"], ["What lesson did the group learn?", "Lasting change requires cooperation"]]], ["An Exchange of Stories", "A library in Andijan partnered with a school in another region for a story exchange. Students wrote short accounts of a local tradition, then shared them online with their partners. They asked questions about unfamiliar words and compared celebrations in their communities. Teachers noticed that students became more curious about regional differences. The project showed how writing can connect young people who live far apart.", [["Which organisations worked together?", "A library and a school"], ["What did students write about?", "A local tradition"], ["How did they share their stories?", "Online"], ["What did students compare?", "Celebrations in their communities"], ["What did the project demonstrate?", "Writing can connect young people who live far apart"]]], ["A Small Business Goes Online", "After running a family bakery for many years, the owners decided to create a simple website. Their daughter took photographs of the products and wrote clear descriptions. They added opening hours and a contact form, but kept phone orders for customers who preferred them. Online enquiries increased gradually. The family learned that digital tools can support a traditional business when they are chosen to meet customers’ needs.", [["What business did the family run?", "A bakery"], ["Who prepared the photographs and descriptions?", "Their daughter"], ["What information did they add to the website?", "Opening hours and a contact form"], ["How did online enquiries change?", "They increased gradually"], ["What did the family learn?", "Digital tools can support a traditional business"]]], ["Why Public Spaces Matter", "A group of teenagers surveyed people who used a small square near their school. Some wanted more benches, while others asked for shade and safer paths. The students presented the results to the neighbourhood council and suggested changes that could be made in stages. Council members agreed to review the proposals. The activity taught students that careful listening and evidence can make community discussions more productive.", [["Who did the teenagers survey?", "People who used the square"], ["What did some people want?", "More benches"], ["What did others ask for?", "Shade and safer paths"], ["Where did students present their results?", "To the neighbourhood council"], ["What did the activity teach them?", "Listening and evidence improve community discussions"]]]]};
+for (const level of ['a1','a2','b1']) {
+  const original = readingContent[level];
+  const originalQuestions = original.questions.map(q => ({...q, explanation:'The passage gives this detail directly: ' + q.a[q.c] + '.'}));
+  const units = [{...original, questions: originalQuestions}];
+  readingExtra[level].forEach((item, passageIndex) => {
+    const [title, passage, facts] = item;
+    const questions = facts.map(([prompt, answer], i) => {
+      const wrongA = facts[(i + 1) % facts.length][1];
+      const wrongB = facts[(i + 2) % facts.length][1];
+      const wrongC = facts[(i + 3) % facts.length][1];
+      const choices = [wrongA, wrongB, wrongC];
+      const correctIndex = (i + passageIndex) % 3;
+      choices[correctIndex] = answer;
+      return {
+        en: prompt,
+        a: choices,
+        c: correctIndex,
+        explanation: 'The passage says: ' + answer + '. Find the sentence that gives this detail.'
+      };
+    });
+    units.push({title:{en:title}, passage:{en:passage}, questions});
+  });
+  readingContent[level] = units;
+}
+let readingLevel='a1',readingPassageIndex=0,readingIndex=0,readingScore=0,readingAnswered=false;
+
+
+const copy={uz:{welcome:'O‘zbekiston bo‘ylab sarguzasht!',intro:'Samarkand, Bukhara, Khiva and Andijan-inspired learning worlds. O‘rganing va kashf eting!',tag:'O‘rgan • O‘yna • Rivojlan',teacher:'O‘qituvchi paneli',start:'Boshlash ▶',mission:'Vazifa:',choose:'Biror olamni tanlang va mashqni boshlang.',level:'-daraja',quiz:'Mini topshiriq',close:'Yopish',correct:'Ajoyib! To‘g‘ri javob! +10 XP, +5 tanga ⭐',wrong:'Yaxshi urinish! To‘g‘ri javob: ',saved:'Saqlandi: ',group:'Guruh kiritilmagan',teacherHeading:'👩‍🏫 O‘qituvchi paneli',teacherInfo:'Natijalar hozircha shu brauzerda saqlanadi. Keyin Telegram login va server bazasini ulaymiz.',studentName:'O‘quvchi ismi',groupName:'Guruh'},en:{welcome:'Adventure across Uzbekistan!',intro:'Explore learning worlds inspired by Samarkand, Bukhara, Khiva and Andijan!',tag:'Learn • Play • Grow',teacher:'Teacher panel',start:'Start ▶',mission:'Mission:',choose:'Choose a world and begin your challenge.',level:'Level',quiz:'Mini challenge',close:'Close',correct:'Excellent! Correct answer! +10 XP, +5 coins ⭐',wrong:'Good try! Correct answer: ',saved:'Saved: ',group:'No group entered',teacherHeading:'👩‍🏫 Teacher panel',teacherInfo:'Results are currently saved only in this browser. Telegram login and a server database can be connected later.',studentName:'Student name',groupName:'Group'}};
+const $=id=>document.getElementById(id);
+const enWorlds=[
+ {name:'Reading World',desc:'Read short stories and answer comprehension questions.',q:'“The cat is under the table.” Where is the cat?',a:['On the table','Under the table','Near the door']},
+ {name:'Listening World',desc:'Listen to English phrases and identify what you hear.',q:'For this demo, read the phrase: “Good morning!” What does it mean?',a:['Good morning!','Good night!','Goodbye!']},
+ {name:'Writing World',desc:'Put words in order and build correct sentences.',q:'Choose the correct sentence:',a:['I am a student.','Am I student a.','Student a I am.']},
+ {name:'Speaking World',desc:'Say your answers aloud. Microphone activities can be added later.',q:'Which answer fits “What is your name?”',a:['I am twelve.','My name is Ali.','I live in a house.']},
+ {name:'Vocabulary World',desc:'Learn new words and match them with their meanings.',q:'What does “apple” mean in Uzbek?',a:['Uzum','Olma','Nok']},
+ {name:'Grammar World',desc:'Solve grammar puzzles and practise English structures.',q:'Complete the sentence: She ___ happy.',a:['am','are','is']}
+];
+function worldData(i){return lang==='en'?enWorlds[i]:worlds[i];}
+function renderWorlds(){ $('worldList').innerHTML=worlds.map((w,i)=>`<button class="world ${i===selected?'active':''}" data-i="${i}">${w.icon} ${lang==='en'?enWorlds[i].name.replace(' World',''):w.uz}<span>›</span></button>`).join('');document.querySelectorAll('.world').forEach(b=>b.onclick=()=>selectWorld(+b.dataset.i));}
+function setLanguage(){const t=copy[lang];$('langBtn').textContent=lang==='uz'?'EN':'UZ';$('tagline').textContent=t.tag;$('teacherLabel').textContent=t.teacher;$('teacherHeading').textContent=t.teacherHeading;$('teacherInfo').textContent=t.teacherInfo;$('studentNameLabel').textContent=t.studentName;$('groupNameLabel').textContent=t.groupName;$('startBtn').textContent=t.start;$('levelWord').textContent=t.level;$('closeQuiz').textContent=t.close;$('worldTitle').textContent=t.welcome;$('worldDesc').textContent=t.intro;$('mission').innerHTML='<b>'+t.mission+'</b> '+t.choose;$('moveHint').textContent=lang==='uz'?'WASD / strelkalar: yurish · E: portalga kirish':'WASD / arrows: move · E: enter portal';renderWorlds();if(selected!==null)selectWorld(selected,false);}
+$('langBtn').onclick=()=>{lang=lang==='uz'?'en':'uz';setLanguage();};
+function selectWorld(i,refresh=true){selected=i;const w=worldData(i);$('worldTitle').textContent=w.icon+' '+(lang==='en'?w.name:w.uz);$('worldDesc').textContent=w.desc;$('mission').innerHTML='<b>'+copy[lang].mission+'</b> '+(lang==='en'?'Complete a challenge in '+w.name+'.':w.name+' bo‘limida bitta mashqni bajaring.');renderWorlds();}
+function startQuiz(){
+ if(selected===0){startReadingWorld();return;}
+ const w=worldData(selected);answered=false;$('readingPanel').style.display='none';$('question').style.display='';$('answers').style.display='';
+ $('quizTitle').textContent=worlds[selected].icon+' '+(lang==='en'?w.name:w.uz);$('question').textContent=w.q;$('feedback').textContent='';
+ $('answers').innerHTML=w.a.map((a,i)=>`<button class="answer" data-a="${i}">${String.fromCharCode(65+i)}. ${a}</button>`).join('');
+ document.querySelectorAll('#answers .answer').forEach(b=>b.onclick=()=>checkAnswer(+b.dataset.a));$('quizModal').classList.add('show');
+}
+function startReadingWorld(){
+ $('quizTitle').textContent='📖 '+(lang==='en'?'Reading World':'O‘qish olami');
+ $('question').style.display='none';$('answers').style.display='none';$('readingPanel').style.display='block';
+ $('readingIntro').textContent=lang==='en'?'Choose a level. Read the story, then answer five questions.':'Darajani tanlang. Hikoyani o‘qing va beshta savolga javob bering.';
+ $('readingLevels').innerHTML=[['a1','A1','Beginner'],['a2','A2','Elementary'],['b1','B1','Intermediate']].map(([id,code,label])=>`<button type="button" class="reading-level ${readingLevel===id?'active':''}" data-level="${id}">${code}<br>${label}</button>`).join('');
+ document.querySelectorAll('.reading-level').forEach(b=>b.onclick=()=>{readingLevel=b.dataset.level;readingPassageIndex=0;readingIndex=0;readingScore=0;$('readingNext').onclick=nextReadingQuestion;renderReadingLevels();renderReadingPassageOptions();renderReadingQuestion();});
+ $('readingNext').onclick=nextReadingQuestion;readingPassageIndex=0;readingIndex=0;readingScore=0;renderReadingLevels();renderReadingPassageOptions();renderReadingQuestion();
+ $('feedback').textContent='';$('quizModal').classList.add('show');
+}
+function renderReadingLevels(){document.querySelectorAll('.reading-level').forEach(b=>b.classList.toggle('active',b.dataset.level===readingLevel));}
+function renderReadingPassageOptions(){
+ const units=readingContent[readingLevel];
+ $('readingPassageSelect').innerHTML=units.map((unit,i)=>`<option value="${i}">${i+1}. ${unit.title.en}</option>`).join('');
+ $('readingPassageSelect').value=String(readingPassageIndex);
+ $('readingPassageSelect').onchange=()=>{readingPassageIndex=Number($('readingPassageSelect').value);readingIndex=0;readingScore=0;renderReadingQuestion();};
+}
+function renderReadingQuestion(){
+ const unit=readingContent[readingLevel][readingPassageIndex],q=unit.questions[readingIndex],en=true;
+ $('readingPassage').innerHTML=`<h3>${unit.title.en}</h3>${unit.passage.en}`;
+ $('readingProgress').textContent=(en?'Question ':'Savol ')+(readingIndex+1)+' / 5 · '+(en?'Correct: ':'To‘g‘ri: ')+readingScore+' · Passage '+(readingPassageIndex+1)+' / 10';
+ $('readingQuestion').textContent=(readingIndex+1)+'. '+q.en;
+ $('readingAnswers').innerHTML=q.a.map((a,i)=>`<button type="button" class="answer" data-reading-answer="${i}">${String.fromCharCode(65+i)}. ${a}</button>`).join('');
+ document.querySelectorAll('[data-reading-answer]').forEach(b=>b.onclick=()=>checkReadingAnswer(+b.dataset.readingAnswer));
+ $('readingNext').disabled=true;$('readingNext').textContent=readingIndex===4?(en?'Finish':'Yakunlash'):(en?'Next question':'Keyingi savol');
+ $('feedback').textContent='';readingAnswered=false;
+}
+function checkReadingAnswer(choice){
+ if(readingAnswered)return;readingAnswered=true;
+ const q=readingContent[readingLevel][readingPassageIndex].questions[readingIndex],correct=choice===q.c;
+ if(correct){readingScore++;xp+=10;coins+=5;updateStats();$('feedback').textContent='Correct! +10 XP and +5 coins.';$('feedback').style.color='#16875c';}
+ else{$('feedback').textContent='Not quite. Correct answer: '+q.a[q.c]+'.';$('feedback').style.color='#c05b39';}
+ document.querySelectorAll('[data-reading-answer]').forEach((b,i)=>{b.disabled=true;if(i===q.c)b.style.borderColor='#28a879';});
+ $('feedback').textContent += ' Explanation: ' + (q.explanation || ('The passage supports the correct answer: '+q.a[q.c]+'.'));
+ $('readingNext').disabled=false;
+}
+function nextReadingQuestion(){
+ if(!readingAnswered)return;
+ if(readingIndex<4){readingIndex++;renderReadingQuestion();return;}
+ const total=readingScore*10,earned=readingScore*5;
+ $('readingProgress').textContent=lang==='en'?'Level complete':'Daraja yakunlandi';
+ $('readingPassage').innerHTML=`<h3>${lang==='en'?'Well done!':'Barakalla!'}</h3>${lang==='en'?'You answered':'Siz'} ${readingScore} / 5 ${lang==='en'?'questions correctly.':'ta savolga to‘g‘ri javob berdingiz.'}`;
+ $('readingQuestion').textContent=(lang==='en'?'Rewards earned: ':'Yig‘ilgan mukofotlar: ')+`+${total} XP · +${earned} 🪙`;
+ $('readingAnswers').innerHTML='';
+ $('readingNext').disabled=false;$('readingNext').textContent='Next passage';
+ $('readingNext').onclick=()=>{readingPassageIndex=(readingPassageIndex+1)%10;readingIndex=0;readingScore=0;renderReadingPassageOptions();renderReadingQuestion();$('readingNext').onclick=nextReadingQuestion;};
+}
+
+function checkAnswer(i){if(answered)return;answered=true;const w=worldData(selected),ok=i===worlds[selected].correct;if(ok){xp+=10;coins+=5;$('feedback').textContent=copy[lang].correct;$('feedback').style.color='#16875c';}else{$('feedback').textContent=copy[lang].wrong+w.a[worlds[selected].correct];$('feedback').style.color='#c05b39';}updateStats();document.querySelectorAll('.answer').forEach(b=>b.disabled=true);}
+function updateStats(){$('xp').textContent=xp;$('coins').textContent=coins;$('level').textContent=1+Math.floor(xp/50);$('teacherXp').textContent=xp;$('teacherCoins').textContent=coins;}
+$('startBtn').onclick=startQuiz;$('closeQuiz').onclick=()=>$('quizModal').classList.remove('show');
+$('teacherBtn').onclick=()=>$('teacherModal').classList.add('show');$('closeTeacher').onclick=()=>$('teacherModal').classList.remove('show');
+$('saveStudent').onclick=()=>{$('studentSaved').textContent=copy[lang].saved+($('studentName').value||'Student')+' · '+($('groupName').value||copy[lang].group)+' (demo)';};
+renderWorlds();updateStats();setLanguage();
+
+// 3D scene: six floating portals around a central island.
+let scene,camera,renderer,portalMeshes=[],clock,player,playerSpeed=5,moveKeys={},lastFrame=0,raycaster,mouse;
+function buildScene(){
+ if(!window.THREE)return;
+ if(renderer){$('game').innerHTML='';}
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x83c9f2);scene.fog=new THREE.Fog(0x83c9f2,22,48);
+ camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);camera.position.set(0,8,13);camera.lookAt(0,1,0);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;$('game').appendChild(renderer.domElement);raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();renderer.domElement.addEventListener('pointerdown',handlePortalTap);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x5d8caa,2));
+ // Friendly low-poly explorer avatar.
+ player=new THREE.Group();
+ const skin=new THREE.MeshStandardMaterial({color:0xf0bd91,roughness:.8});
+ const clothes=new THREE.MeshStandardMaterial({color:0x1d5ca8,roughness:.75});
+ const dark=new THREE.MeshStandardMaterial({color:0x26364a,roughness:.8});
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.32,.62,4,8),clothes);body.position.y=.78;body.castShadow=true;player.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),skin);head.position.y=1.42;head.castShadow=true;player.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.275,16,8,0,Math.PI*2,0,Math.PI/2),dark);hair.position.y=1.5;player.add(hair);
+ const eyeMat=new THREE.MeshStandardMaterial({color:0x17283a});
+ for(const x of [-.095,.095]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),eyeMat);eye.position.set(x,1.44,.245);player.add(eye);}
+ for(const x of [-.17,.17]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.35,3,6),dark);leg.position.set(x,.27,0);player.add(leg);}
+ player.position.set(0,0,2.1);scene.add(player);
+ const sun=new THREE.DirectionalLight(0xffffff,2.3);sun.position.set(-5,12,8);sun.castShadow=true;scene.add(sun);
+ const mat=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+ const island=new THREE.Mesh(new THREE.CylinderGeometry(7,8,1.3,48),mat(0x55bd77));island.position.y=-.7;island.receiveShadow=true;scene.add(island);
+ const top=new THREE.Mesh(new THREE.CylinderGeometry(7,7,0.18,48),mat(0x83d66e));top.position.y=0;scene.add(top);
+ const path=new THREE.Mesh(new THREE.TorusGeometry(4.6,.12,8,80),mat(0xf8e7a0));path.rotation.x=Math.PI/2;path.position.y=.15;scene.add(path);
+ // Uzbek-inspired architectural landmarks: madrasa facade, turquoise domes and patterned minarets.
+ const ceramic=mat(0x168caa),tile=mat(0x17628b),sand=mat(0xe8c58d),gold=mat(0xe6b94f),white=mat(0xf5ead7);
+ function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;}
+ function dome(x,z,r=1){const drum=new THREE.Mesh(new THREE.CylinderGeometry(r*.78,r*.78,.42,24),tile);drum.position.set(x,1.35,z);scene.add(drum);const d=new THREE.Mesh(new THREE.SphereGeometry(r,24,16,0,Math.PI*2,0,Math.PI/2),ceramic);d.scale.y=1.15;d.position.set(x,1.55,z);scene.add(d);const fin=new THREE.Mesh(new THREE.ConeGeometry(.12,.45,10),gold);fin.position.set(x,2.75,z);scene.add(fin);}
+ function minaret(x,z,h=4){const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.28,.48,h,12),tile);shaft.position.set(x,h/2-.05,z);scene.add(shaft);for(let y=1;y<h;y+=.85){const band=new THREE.Mesh(new THREE.TorusGeometry(.34+(h-y)*.025,.055,6,16),gold);band.position.set(x,y,z);band.rotation.x=Math.PI/2;scene.add(band);}const cap=new THREE.Mesh(new THREE.ConeGeometry(.38,.7,12),ceramic);cap.position.set(x,h+.3,z);scene.add(cap);}
+ // Grand madrasa on the rear side of the island.
+ box(5.8,2.8,.48,sand,0,1.35,-5.35);box(1.65,2.25,.16,tile,0,1.05,-5.02);box(1.15,1.8,.12,ceramic,0,1.0,-4.91);box(2.15,.16,.18,gold,0,2.75,-5.0);
+ for(let x=-2.45;x<=2.5;x+=.48){box(.12,2.45,.09,tile,x,1.3,-5.02);}
+ dome(-1.65,-5.15,.78);dome(1.65,-5.15,.78);minaret(-3.15,-5.0,3.5);minaret(3.15,-5.0,3.5);
+ // A smaller old-town gate and courtyard details evoke Bukhara and Khiva.
+ box(2.8,1.8,.35,white,-5.1,.9,-1.9);box(1.05,1.35,.16,ceramic,-5.1,.72,-1.68);box(1.35,.14,.18,gold,-5.1,1.68,-1.66);dome(-5.1,-1.9,.55);
+ box(2.7,1.65,.32,sand,5.05,.82,-1.95);box(.95,1.25,.14,tile,5.05,.65,-1.76);minaret(6.05,-2.0,2.8);
+ // Decorative tile rosettes along the central plaza.
+ for(let i=0;i<12;i++){let a=i*Math.PI/6,r=2.25,x=Math.cos(a)*r,z=Math.sin(a)*r;let gem=new THREE.Mesh(new THREE.OctahedronGeometry(.16),i%2?ceramic:gold);gem.position.set(x,.18,z);gem.rotation.y=a;scene.add(gem);}
+ // small trees
+ for(let i=0;i<18;i++){let a=i*2.4,r=5.9+(i%3)*.35;let x=Math.cos(a)*r,z=Math.sin(a)*r;let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,.8,8),mat(0x80512e));trunk.position.set(x,.45,z);scene.add(trunk);let crown=new THREE.Mesh(new THREE.SphereGeometry(.55,12,10),mat(i%2?0x269b62:0x42b96d));crown.position.set(x,1.1,z);scene.add(crown);}
+ const colors=[0x5c8ff0,0x28b6b0,0xf3a33b,0xe875a5,0x9a7ae8,0x63b85c];
+ portalMeshes=[];
+ worlds.forEach((w,i)=>{let a=i*Math.PI/3-Math.PI/2,x=Math.cos(a)*4.1,z=Math.sin(a)*4.1;let group=new THREE.Group();group.position.set(x,.75,z);
+ let ring=new THREE.Mesh(new THREE.TorusGeometry(.85,.16,12,32),mat(colors[i],.35));ring.rotation.y=Math.PI/2;group.add(ring);
+ let orb=new THREE.Mesh(new THREE.SphereGeometry(.58,24,18),new THREE.MeshStandardMaterial({color:colors[i],emissive:colors[i],emissiveIntensity:.25,transparent:true,opacity:.88}));group.add(orb);
+ let base=new THREE.Mesh(new THREE.CylinderGeometry(.9,1,.25,24),mat(0xf4f7ff));base.position.y=-.8;group.add(base);
+ const hitArea=new THREE.Mesh(new THREE.SphereGeometry(1.25,12,10),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));group.add(hitArea);
+ scene.add(group);portalMeshes.push(group);});
+ const cloudMat=mat(0xffffff);for(let i=0;i<10;i++){let c=new THREE.Mesh(new THREE.SphereGeometry(.55+(i%3)*.2,12,10),cloudMat);c.position.set((i-5)*3,5+(i%2),-8-(i%3)*2);c.scale.set(1.7,.6,1);scene.add(c);}
+ clock=new THREE.Clock();animate();
+}
+function animate(){requestAnimationFrame(animate);if(!renderer)return;const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ const forward=(moveKeys.forward?1:0)-(moveKeys.back?1:0),side=(moveKeys.right?1:0)-(moveKeys.left?1:0);
+ if(player&&(forward||side)){const len=Math.hypot(forward,side)||1;const dx=side/len*playerSpeed*dt,dz=-forward/len*playerSpeed*dt;const nx=player.position.x+dx,nz=player.position.z+dz;if(Math.hypot(nx,nz)<6.35){player.position.x=nx;player.position.z=nz;}player.rotation.y=Math.atan2(dx,-dz);}
+ if(player&&camera){const target=new THREE.Vector3(player.position.x,player.position.y+1,player.position.z);const desired=new THREE.Vector3(player.position.x,player.position.y+7.5,player.position.z+11);camera.position.lerp(desired,Math.min(1,dt*3));camera.lookAt(target);}
+ // Detect the nearest portal so the player can enter it.
+ let nearest=-1,nearestDistance=Infinity;
+ portalMeshes.forEach((p,i)=>{const d=Math.hypot(player.position.x-p.position.x,player.position.z-p.position.z);if(d<nearestDistance){nearestDistance=d;nearest=i;}p.position.y=.75+Math.sin(t*1.5+i)*.12;p.rotation.y=t*.25;p.scale.setScalar(i===selected?1.18:1);});
+ const nextNearby=nearestDistance<3.0?nearest:-1;
+ if(nextNearby!==nearbyPortal){nearbyPortal=nextNearby;if(nearbyPortal>=0){selectWorld(nearbyPortal);$('moveHint').textContent=lang==='uz'?'Portal yonidasiz — E tugmasini bosing yoki portalni bosing':'Near a portal — press E or tap the portal';}else{$('moveHint').textContent=lang==='uz'?'WASD / strelkalar: yurish · E: portalga kirish':'WASD / arrows: move · E: enter portal';}}
+ renderer.render(scene,camera);}
+const keyMap={w:'forward',arrowup:'forward',s:'back',arrowdown:'back',a:'left',arrowleft:'left',d:'right',arrowright:'right'};
+window.addEventListener('keydown',e=>{const k=keyMap[e.key.toLowerCase()];if(k){moveKeys[k]=true;e.preventDefault();}});
+window.addEventListener('keyup',e=>{const k=keyMap[e.key.toLowerCase()];if(k)moveKeys[k]=false;});
+window.addEventListener('keydown',e=>{
+ if(e.key.toLowerCase()!=='e' || $('quizModal').classList.contains('show') || !player || !portalMeshes.length)return;
+ e.preventDefault();
+ // Recalculate distance at the moment E is pressed (more reliable than a frame-based proximity flag).
+ let closest=-1,dist=Infinity;
+ portalMeshes.forEach((portal,i)=>{const d=Math.hypot(player.position.x-portal.position.x,player.position.z-portal.position.z);if(d<dist){dist=d;closest=i;}});
+ if(closest>=0 && dist<3.0){selected=closest;selectWorld(selected);startQuiz();}
+ else {$('moveHint').textContent=lang==='uz'?'Portalga yaqinroq boring, keyin E ni bosing.':'Move closer to a portal, then press E.';}
+});
+window.addEventListener('blur',()=>{moveKeys={};});
+document.querySelectorAll('[data-move]').forEach(btn=>{const k=btn.dataset.move;const down=e=>{e.preventDefault();moveKeys[k]=true;};const up=e=>{e.preventDefault();moveKeys[k]=false;};btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointerleave',up);btn.addEventListener('pointercancel',up);});
+// Tap/click a portal to select it and open its mini challenge.
+function handlePortalTap(event){
+ if(!renderer||!camera||!raycaster)return;
+ const rect=renderer.domElement.getBoundingClientRect();
+ mouse.x=((event.clientX-rect.left)/rect.width)*2-1;
+ mouse.y=-((event.clientY-rect.top)/rect.height)*2+1;
+ raycaster.setFromCamera(mouse,camera);
+ const hits=raycaster.intersectObjects(portalMeshes,true);
+ if(hits.length){let obj=hits[0].object;while(obj.parent && !portalMeshes.includes(obj))obj=obj.parent;const index=portalMeshes.indexOf(obj);if(index>=0){selectWorld(index);startQuiz();}}
+}
+
+window.addEventListener('resize',()=>{if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+buildScene();
+</script>
+</body></html>
